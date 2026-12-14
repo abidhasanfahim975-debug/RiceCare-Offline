@@ -1,1 +1,101 @@
-<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RiceCare AI</title><link rel="manifest" href="manifest.json"><script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script><style>body{font-family:sans-serif;background:#f4f9f4;color:#1b3b1b;margin:0;padding:16px;text-align:center}.card{max-width:480px;margin:auto;background:#fff;padding:20px;border-radius:14px;box-shadow:0 4px 12px rgba(0,0,0,.08)}h1{color:#2e7d32;margin:0 0 8px}.badge{display:inline-block;background:#e8f5e9;color:#2e7d32;padding:4px 12px;border-radius:20px;font-size:13px;margin-bottom:12px}input[type=file]{display:block;width:100%;margin:12px 0;padding:10px;border:2px dashed #81c784;border-radius:8px;box-sizing:border-box}img{max-width:100%;max-height:250px;border-radius:10px;display:none;margin:10px auto}button{background:#2e7d32;color:#fff;border:none;padding:12px;font-size:16px;border-radius:8px;width:100%;cursor:pointer;font-weight:700}button:disabled{background:#a5d6a7}.res{margin-top:16px;padding:14px;border-radius:10px;text-align:left;display:none}.ok{background:#e8f5e9;border-left:5px solid #2e7d32}.bad{background:#ffebee;border-left:5px solid #c62828}</style></head><body><div class="card"><h1>RiceCare AI</h1><div class="badge" id="st">Model loading...</div><p>Camera or Gallery theke dhan patar chobi din (Offline)</p><input type="file" id="in" accept="image/*"><img id="pv"><button id="btn" disabled>Detect Disease</button><div id="rb" class="res"></div></div><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js");const C=["Bacterial_Leaf_Blight","Brown_Spot","Healthy","Leaf_Scald","Leaf_Smut","Narrow_Brown_Spot","Neck_Blast","Pest_Damage","Rice_Blast","Rice_Hispa","Rice_Tungro","Sheath_Blight"];const A={"Healthy":["Healthy Leaf","Keep regular fertilizer and irrigation."],"Bacterial_Leaf_Blight":["Bacterial Leaf Blight","Drain water temporarily, stop Urea, apply 5kg Potash/bigha."],"Brown_Spot":["Brown Spot","Apply Potash and Zinc; spray Propiconazole if severe."],"Leaf_Scald":["Leaf Scald","Reduce Urea and spray Propiconazole or Carbendazim."],"Leaf_Smut":["Leaf Smut","Keep field weed-free; use fungicide only if severe."],"Narrow_Brown_Spot":["Narrow Brown Spot","Apply Potash and spray Propiconazole."],"Neck_Blast":["Neck Blast (Urgent)","Keep water in field and spray Tricyclazole in afternoon."],"Rice_Blast":["Rice Blast (Urgent)","Stop Urea, retain water, and spray Tricyclazole."],"Rice_Tungro":["Rice Tungro Virus","Uproot infected plants and apply Imidacloprid for leafhoppers."],"Sheath_Blight":["Sheath Blight","Alternate wetting/drying, apply Potash and Hexaconazole."],"Rice_Hispa":["Rice Hispa","Use sweep net or apply Chlorpyrifos / Cartap."],"Pest_Damage":["Pest Damage","Use perching and consult local agriculture officer."]};let m;async function init(){try{m=await tf.loadLayersModel("./model.json");document.getElementById("st").innerText="Offline AI Model Ready"}catch(e){document.getElementById("st").innerText="Error: "+e.message}}init();const inp=document.getElementById("in"),pv=document.getElementById("pv"),btn=document.getElementById("btn");inp.onchange=e=>{const f=e.target.files[0];if(!f)return;pv.src=URL.createObjectURL(f);pv.style.display="block";if(m)btn.disabled=false};btn.onclick=async()=>{btn.disabled=true;btn.innerText="Analyzing...";const t=tf.tidy(()=>tf.browser.fromPixels(pv).resizeBilinear([224,224]).toFloat().div(255).expandDims());const p=await m.predict(t).data();t.dispose();let i=0;for(let j=1;j<p.length;j++)if(p[j]>p[i])i=j;const c=C[i],cf=(p[i]*100).toFixed(2),inf=A[c],rb=document.getElementById("rb");rb.className="res "+(c==="Healthy"?"ok":"bad");rb.innerHTML=lt+"h3"+gt+inf[0]+lt+"/h3"+gt+lt+"p"+gt+lt+"b"+gt+"Confidence: "+lt+"/b"+gt+cf+"%"+lt+"/p"+gt+lt+"p"+gt+lt+"b"+gt+"Advice: "+lt+"/b"+gt+inf[1]+lt+"/p"+gt;rb.style.display="block";btn.disabled=false;btn.innerText="Detect Disease"};</script></body></html>
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RiceCare AI</title>
+<link rel="manifest" href="manifest.json">
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
+<style>
+body{font-family:sans-serif;background:#f4f9f4;color:#1b3b1b;margin:0;padding:16px;text-align:center}
+.card{max-width:480px;margin:auto;background:#fff;padding:20px;border-radius:14px;box-shadow:0 4px 12px rgba(0,0,0,.08)}
+h1{color:#2e7d32;margin:0 0 8px}
+.badge{display:inline-block;background:#e8f5e9;color:#2e7d32;padding:4px 12px;border-radius:20px;font-size:13px;margin-bottom:12px}
+input[type=file]{display:block;width:100%;margin:12px 0;padding:10px;border:2px dashed #81c784;border-radius:8px;box-sizing:border-box}
+img{max-width:100%;max-height:250px;border-radius:10px;display:none;margin:10px auto}
+button{background:#2e7d32;color:#fff;border:none;padding:12px;font-size:16px;border-radius:8px;width:100%;cursor:pointer;font-weight:700}
+button:disabled{background:#a5d6a7}
+.res{margin-top:16px;padding:14px;border-radius:10px;text-align:left;display:none}
+.ok{background:#e8f5e9;border-left:5px solid #2e7d32}
+.bad{background:#ffebee;border-left:5px solid #c62828}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>RiceCare AI</h1>
+<div class="badge" id="st">Model loading...</div>
+<p>Camera or Gallery theke dhan patar chobi din (Offline)</p>
+<input type="file" id="in" accept="image/*">
+<img id="pv">
+<button id="btn" disabled>Detect Disease</button>
+<div id="rb" class="res"></div>
+</div>
+<script>
+if("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
+const C=["Bacterial_Leaf_Blight","Brown_Spot","Healthy","Leaf_Scald","Leaf_Smut","Narrow_Brown_Spot","Neck_Blast","Pest_Damage","Rice_Blast","Rice_Hispa","Rice_Tungro","Sheath_Blight"];
+const A={
+  "Healthy":["Healthy Leaf","Keep regular fertilizer and irrigation."],
+  "Bacterial_Leaf_Blight":["Bacterial Leaf Blight","Drain water temporarily, stop Urea, apply 5kg Potash/bigha."],
+  "Brown_Spot":["Brown Spot","Apply Potash and Zinc; spray Propiconazole if severe."],
+  "Leaf_Scald":["Leaf Scald","Reduce Urea and spray Propiconazole or Carbendazim."],
+  "Leaf_Smut":["Leaf Smut","Keep field weed-free; use fungicide only if severe."],
+  "Narrow_Brown_Spot":["Narrow Brown Spot","Apply Potash and spray Propiconazole."],
+  "Neck_Blast":["Neck Blast (Urgent)","Keep water in field and spray Tricyclazole in afternoon."],
+  "Rice_Blast":["Rice Blast (Urgent)","Stop Urea, retain water, and spray Tricyclazole."],
+  "Rice_Tungro":["Rice Tungro Virus","Uproot infected plants and apply Imidacloprid for leafhoppers."],
+  "Sheath_Blight":["Sheath Blight","Alternate wetting/drying, apply Potash and Hexaconazole."],
+  "Rice_Hispa":["Rice Hispa","Use sweep net or apply Chlorpyrifos / Cartap."],
+  "Pest_Damage":["Pest Damage","Use perching and consult local agriculture officer."]
+};
+let m, imgH=224, imgW=224;
+async function init(){
+  try{
+    m = await tf.loadLayersModel("./model.json");
+    if(m.inputs && m.inputs[0] && m.inputs[0].shape){
+      imgH = m.inputs[0].shape[1] || 224;
+      imgW = m.inputs[0].shape[2] || 224;
+    }
+    const warm = tf.zeros([1, imgH, imgW, 3]);
+    const wOut = m.predict(warm);
+    await wOut.data();
+    warm.dispose(); wOut.dispose();
+    document.getElementById("st").innerText = "Offline AI Model Ready (" + imgH + "x" + imgW + ")";
+  }catch(e){
+    document.getElementById("st").innerText = "Error: " + e.message;
+  }
+}
+init();
+const inp=document.getElementById("in"), pv=document.getElementById("pv"), btn=document.getElementById("btn");
+inp.onchange = e => {
+  const f = e.target.files[0];
+  if(!f) return;
+  pv.src = URL.createObjectURL(f);
+  pv.style.display = "block";
+  document.getElementById("rb").style.display = "none";
+  if(m) btn.disabled = false;
+};
+btn.onclick = async () => {
+  btn.disabled = true;
+  btn.innerText = "Analyzing...";
+  await new Promise(r => setTimeout(r, 30));
+  try{
+    const t = tf.tidy(() => tf.browser.fromPixels(pv).resizeBilinear([imgH, imgW]).toFloat().div(255).expandDims());
+    const pred = m.predict(t);
+    const p = await pred.data();
+    t.dispose(); pred.dispose();
+    let i = 0;
+    for(let j=1; j<p.length; j++) if(p[j] > p[i]) i = j;
+    const c = C[i], cf = (p[i]*100).toFixed(2), inf = A[c], rb = document.getElementById("rb");
+    rb.className = "res " + (c==="Healthy" ? "ok" : "bad");
+    rb.innerHTML = "<h3>" + inf[0] + "</h3><p><b>Confidence: </b>" + cf + "%</p><p><b>Advice: </b>" + inf[1] + "</p>";
+    rb.style.display = "block";
+  }catch(e){
+    alert("Prediction Error: " + e.message);
+  }finally{
+    btn.disabled = false;
+    btn.innerText = "Detect Disease";
+  }
+};
+</script>
+</body>
+</html>
