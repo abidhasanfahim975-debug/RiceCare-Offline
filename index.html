@@ -1,51 +1,63 @@
 <!DOCTYPE html>
-<html>
+<html lang="bn">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RiceCare AI</title>
+<title>রাইসকেয়ার এআই (RiceCare AI)</title>
 <link rel="manifest" href="manifest.json">
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
 <style>
-body{font-family:sans-serif;background:#f4f9f4;color:#1b3b1b;margin:0;padding:16px;text-align:center}
-.card{max-width:480px;margin:auto;background:#fff;padding:20px;border-radius:14px;box-shadow:0 4px 12px rgba(0,0,0,.08)}
-h1{color:#2e7d32;margin:0 0 8px}
-.badge{display:inline-block;background:#e8f5e9;color:#2e7d32;padding:4px 12px;border-radius:20px;font-size:13px;margin-bottom:12px}
-input[type=file]{display:block;width:100%;margin:12px 0;padding:10px;border:2px dashed #81c784;border-radius:8px;box-sizing:border-box}
-img{max-width:100%;max-height:250px;border-radius:10px;display:none;margin:10px auto}
-button{background:#2e7d32;color:#fff;border:none;padding:12px;font-size:16px;border-radius:8px;width:100%;cursor:pointer;font-weight:700}
-button:disabled{background:#a5d6a7}
-.res{margin-top:16px;padding:14px;border-radius:10px;text-align:left;display:none}
-.ok{background:#e8f5e9;border-left:5px solid #2e7d32}
-.bad{background:#ffebee;border-left:5px solid #c62828}
+body{font-family:'Hind Siliguri','Noto Sans Bengali',sans-serif;background:#f4f9f4;color:#1b3b1b;margin:0;padding:16px;text-align:center}
+.card{max-width:480px;margin:auto;background:#fff;padding:22px;border-radius:16px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+h1{color:#2e7d32;margin:0 0 6px;font-size:26px}
+.sub{color:#4e6e4e;font-size:14px;margin:0 0 12px}
+.badge{display:inline-block;background:#e8f5e9;color:#2e7d32;padding:5px 14px;border-radius:20px;font-size:13px;font-weight:600;margin-bottom:14px}
+.upload-box{border:2px dashed #81c784;border-radius:10px;padding:14px;margin:12px 0;background:#fafdfa}
+.file-btn{display:inline-block;background:#e8f5e9;color:#1b5e20;border:1px solid #81c784;padding:8px 16px;border-radius:8px;cursor:pointer;font-weight:700;font-size:15px}
+.file-name{display:block;margin-top:8px;font-size:13px;color:#555}
+input[type=file]{display:none}
+img{max-width:100%;max-height:250px;border-radius:10px;display:none;margin:12px auto}
+button{background:#2e7d32;color:#fff;border:none;padding:13px;font-size:17px;border-radius:10px;width:100%;cursor:pointer;font-weight:700;margin-top:6px}
+button:disabled{background:#a5d6a7;cursor:not-allowed}
+.res{margin-top:18px;padding:16px;border-radius:12px;text-align:left;display:none;line-height:1.6}
+.res h3{margin:0 0 8px;font-size:20px}
+.res p{margin:6px 0;font-size:15px}
+.ok{background:#e8f5e9;border-left:5px solid #2e7d32;color:#1b5e20}
+.bad{background:#ffebee;border-left:5px solid #c62828;color:#7f0000}
 </style>
 </head>
 <body>
 <div class="card">
-<h1>RiceCare AI</h1>
-<div class="badge" id="st">Model loading...</div>
-<p>Camera or Gallery theke dhan patar chobi din (Offline)</p>
-<input type="file" id="in" accept="image/*">
+<h1>রাইসকেয়ার এআই</h1>
+<p class="sub">ধান পাতার রোগ শনাক্তকরণ অ্যাপ (ইন্টারনেট ছাড়াই ব্যবহারযোগ্য)</p>
+<div class="badge" id="st">এআই মডেল লোড হচ্ছে...</div>
+<p style="font-size:15px;margin:8px 0">ক্যামেরা দিয়ে ছবি তুলুন অথবা গ্যালারি থেকে ধান পাতার ছবি দিন</p>
+<div class="upload-box">
+  <label for="in" class="file-btn">📷 ছবি তুলুন বা গ্যালারি থেকে নিন</label>
+  <span class="file-name" id="fn">কোনো ছবি নির্বাচন করা হয়নি</span>
+  <input type="file" id="in" accept="image/*">
+</div>
 <img id="pv">
-<button id="btn" disabled>Detect Disease</button>
+<button id="btn" disabled>রোগ নির্ণয় করুন</button>
 <div id="rb" class="res"></div>
 </div>
 <script>
 if("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
+const toBn = s => String(s).replace(/[0-9]/g, d => "০১২৩৪৫৬৭৮৯"[d]);
 const C=["Bacterial_Leaf_Blight","Brown_Spot","Healthy","Leaf_Scald","Leaf_Smut","Narrow_Brown_Spot","Neck_Blast","Pest_Damage","Rice_Blast","Rice_Hispa","Rice_Tungro","Sheath_Blight"];
 const A={
-  "Healthy":["Healthy Leaf","Keep regular fertilizer and irrigation."],
-  "Bacterial_Leaf_Blight":["Bacterial Leaf Blight","Drain water temporarily, stop Urea, apply 5kg Potash/bigha."],
-  "Brown_Spot":["Brown Spot","Apply Potash and Zinc; spray Propiconazole if severe."],
-  "Leaf_Scald":["Leaf Scald","Reduce Urea and spray Propiconazole or Carbendazim."],
-  "Leaf_Smut":["Leaf Smut","Keep field weed-free; use fungicide only if severe."],
-  "Narrow_Brown_Spot":["Narrow Brown Spot","Apply Potash and spray Propiconazole."],
-  "Neck_Blast":["Neck Blast (Urgent)","Keep water in field and spray Tricyclazole in afternoon."],
-  "Rice_Blast":["Rice Blast (Urgent)","Stop Urea, retain water, and spray Tricyclazole."],
-  "Rice_Tungro":["Rice Tungro Virus","Uproot infected plants and apply Imidacloprid for leafhoppers."],
-  "Sheath_Blight":["Sheath Blight","Alternate wetting/drying, apply Potash and Hexaconazole."],
-  "Rice_Hispa":["Rice Hispa","Use sweep net or apply Chlorpyrifos / Cartap."],
-  "Pest_Damage":["Pest Damage","Use perching and consult local agriculture officer."]
+  "Healthy":["সুস্থ ধান পাতা","পাতাটি সম্পূর্ণ সুস্থ আছে। নিয়মিত সুষম সার ও পরিমিত সেচ ব্যবস্থা বজায় রাখুন।"],
+  "Bacterial_Leaf_Blight":["ব্যাকটেরিয়াল লিফ ব্লাইট (পাতা পোড়া রোগ)","জমির পানি সাময়িকভাবে সরিয়ে শুকিয়ে নিন, ইউরিয়া সার দেওয়া বন্ধ রাখুন এবং বিঘাপ্রতি ৫ কেজি পটাশ সার উপরিপ্রয়োগ করুন।"],
+  "Brown_Spot":["বাদামি দাগ রোগ (Brown Spot)","জমিতে পটাশ ও জিংক সার প্রয়োগ করুন। রোগের প্রকোপ বেশি হলে প্রপিকোনাজল (টিল্ট) গ্রুপের ছত্রাকনাশক স্প্রে করুন।"],
+  "Leaf_Scald":["পাতা ঝলসানো রোগ (Leaf Scald)","ইউরিয়া সারের মাত্রা কমিয়ে দিন এবং আক্রান্ত জমিতে প্রপিকোনাজল বা কার্বেন্ডাজিম গ্রুপের ছত্রাকনাশক স্প্রে করুন।"],
+  "Leaf_Smut":["পাতার কালো দাগ রোগ (Leaf Smut)","জমি আগাছামুক্ত ও পরিষ্কার রাখুন। সাধারণত এতে বড় ক্ষতি হয় না, তবে তীব্র হলে ছত্রাকনাশক ব্যবহার করুন।"],
+  "Narrow_Brown_Spot":["সরু বাদামি দাগ রোগ (Narrow Brown Spot)","জমিতে পরিমিত পটাশ সার দিন এবং প্রয়োজনে প্রপিকোনাজল গ্রুপের ছত্রাকনাশক স্প্রে করুন।"],
+  "Neck_Blast":["শীষ ব্লাস্ট রোগ (জরুরি সতর্কতা)","জমিতে সবসময় ২-৩ ইঞ্চি পানি ধরে রাখুন এবং বিকেল বেলা ট্রাইসাইক্লাজল (ট্রুপার/ব্লাস্টিন) গ্রুপের ছত্রাকনাশক স্প্রে করুন।"],
+  "Rice_Blast":["পাতা ব্লাস্ট রোগ (জরুরি সতর্কতা)","ইউরিয়া সার সম্পূর্ণ বন্ধ রাখুন, জমিতে পানি ধরে রাখুন এবং দ্রুত ট্রাইসাইক্লাজল গ্রুপের ছত্রাকনাশক স্প্রে করুন।"],
+  "Rice_Tungro":["টুংরো ভাইরাস রোগ (Rice Tungro)","আক্রান্ত গাছগুলো তুলে মাটিতে পুঁতে ফেলুন এবং বাহক পোকা (সবুজ পাতাফড়িং) দমনে ইমিডাক্লোপ্রিড স্প্রে করুন।"],
+  "Sheath_Blight":["খোলপোড়া রোগ (Sheath Blight)","জমিতে পর্যায়ক্রমে পানি দেওয়া ও শুকানোর পদ্ধতি অনুসরণ করুন, পটাশ সার দিন এবং হেক্সাকোনাজল স্প্রে করুন।"],
+  "Rice_Hispa":["পামরি পোকার আক্রমণ (Rice Hispa)","হাতজাল দিয়ে পোকা ধরে মেরে ফেলুন অথবা ক্লোরপাইরিফস বা কারটাপ গ্রুপের কীটনাশক স্প্রে করুন।"],
+  "Pest_Damage":["পোকামাকড়জনিত ক্ষতি","জমিতে ডালপালা পুঁতে (পার্চিং) পাখি বসার ব্যবস্থা করুন এবং স্থানীয় কৃষি কর্মকর্তার পরামর্শ নিন।"]
 };
 let m, imgH=224, imgW=224;
 async function init(){
@@ -59,16 +71,17 @@ async function init(){
     const wOut = m.predict(warm);
     await wOut.data();
     warm.dispose(); wOut.dispose();
-    document.getElementById("st").innerText = "Offline AI Model Ready (" + imgH + "x" + imgW + ")";
+    document.getElementById("st").innerText = "অফলাইন এআই মডেল প্রস্তুত";
   }catch(e){
-    document.getElementById("st").innerText = "Error: " + e.message;
+    document.getElementById("st").innerText = "সমস্যা হয়েছে: " + e.message;
   }
 }
 init();
-const inp=document.getElementById("in"), pv=document.getElementById("pv"), btn=document.getElementById("btn");
+const inp=document.getElementById("in"), pv=document.getElementById("pv"), btn=document.getElementById("btn"), fn=document.getElementById("fn");
 inp.onchange = e => {
   const f = e.target.files[0];
   if(!f) return;
+  fn.innerText = "নির্বাচিত ছবি: " + f.name;
   pv.src = URL.createObjectURL(f);
   pv.style.display = "block";
   document.getElementById("rb").style.display = "none";
@@ -76,7 +89,7 @@ inp.onchange = e => {
 };
 btn.onclick = async () => {
   btn.disabled = true;
-  btn.innerText = "Analyzing...";
+  btn.innerText = "বিশ্লেষণ করা হচ্ছে...";
   await new Promise(r => setTimeout(r, 30));
   try{
     const t = tf.tidy(() => tf.browser.fromPixels(pv).resizeBilinear([imgH, imgW]).toFloat().div(255).expandDims());
@@ -85,15 +98,15 @@ btn.onclick = async () => {
     t.dispose(); pred.dispose();
     let i = 0;
     for(let j=1; j<p.length; j++) if(p[j] > p[i]) i = j;
-    const c = C[i], cf = (p[i]*100).toFixed(2), inf = A[c], rb = document.getElementById("rb");
+    const c = C[i], cf = toBn((p[i]*100).toFixed(2)), inf = A[c], rb = document.getElementById("rb");
     rb.className = "res " + (c==="Healthy" ? "ok" : "bad");
-    rb.innerHTML = "<h3>" + inf[0] + "</h3><p><b>Confidence: </b>" + cf + "%</p><p><b>Advice: </b>" + inf[1] + "</p>";
+    rb.innerHTML = "<h3>" + inf[0] + "</h3><p><b>নিশ্চয়তার হার: </b>" + cf + "%</p><p><b>করণীয় পরামর্শ: </b>" + inf[1] + "</p>";
     rb.style.display = "block";
   }catch(e){
-    alert("Prediction Error: " + e.message);
+    alert("ত্রুটি দেখা দিয়েছে: " + e.message);
   }finally{
     btn.disabled = false;
-    btn.innerText = "Detect Disease";
+    btn.innerText = "রোগ নির্ণয় করুন";
   }
 };
 </script>
